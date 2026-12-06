@@ -1,0 +1,18 @@
+{
+  "name": "broadside",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Broadside: an online naval strike game (hide your fleet, call your shots) for family play, with three modes and four bot levels",
+  "workspaces": ["packages/rules", "packages/server", "packages/launcher-mock", "packages/client"],
+  "scripts": {
+    "build": "npm run build -w @broadside/rules && npm run build -w @broadside/server && npm run build -w @broadside/launcher-mock && npm run build -w @broadside/client",
+    "test": "npm test -w @broadside/rules && npm test -w @broadside/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run build -w @broadside/rules && concurrently -n launcher,server,client -c blue,green,magenta \"npm run dev -w @broadside/launcher-mock\" \"npm run dev -w @broadside/server\" \"npm run dev -w @broadside/client\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": { "node": ">=20" }
+}
