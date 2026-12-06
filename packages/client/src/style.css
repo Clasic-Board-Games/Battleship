@@ -223,6 +223,10 @@ body.talk #side { display: flex; position: fixed; top: 0; right: 0; bottom: 0; w
 .b3 { position: absolute; inset: 0; overflow: hidden; perspective: inherit; perspective-origin: 50% 0%; }
 .b3stage { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; transform-origin: 50% 50%; perspective: 700px; perspective-origin: 50% -10%; }
 .b3wrap { position: absolute; inset: 0; transform-style: preserve-3d; }
+/* The tilted plane's far half sits behind the flat stage/wrap boxes, which would swallow its clicks.
+   Only the cells take pointer events. */
+.b3stage, .b3wrap, .b3plane, .b3plane * { pointer-events: none; }
+.b3plane .b3c { pointer-events: auto; }
 .b3wrap.shake { animation: nvShakeA .45s ease-out; }
 .p3, .p3 * { transform-style: preserve-3d; }
 .b3plane { position: absolute; left: 0; top: 0; width: 300px; height: 300px; background: radial-gradient(ellipse at 30% 18%, #2f86b8 0, #16608c 38%, #0b3858 100%); box-shadow: 0 0 0 7px #2a3946, 0 0 0 8px #0a1118, 0 30px 60px rgba(0, 0, 0, .6); }
