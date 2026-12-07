@@ -129,8 +129,6 @@ body.playing header { display: none; }
 .pill.go { background: var(--accent); color: #fff; }
 .pill.low { animation: nvBlink .8s infinite; }
 @keyframes nvBlink { 50% { opacity: .55; } }
-#micBtn { min-height: 34px; padding: 0 10px; font-size: 12px; }
-#micBtn.on { background: #2e9b5b; color: #fff; border-color: #2e9b5b; }
 
 .sea { position: relative; overflow: hidden; min-height: 0; perspective: 640px; perspective-origin: 50% 0%; }
 #atk { grid-area: atk; background: radial-gradient(ellipse at 50% 26%, #21445f 0%, #0f2233 58%, #060d14 100%); display: flex; flex-direction: column; }
