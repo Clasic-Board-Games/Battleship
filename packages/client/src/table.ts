@@ -4,6 +4,7 @@ import { Board, type BoardShip } from './board.js';
 import { forget, net, remember, type ChatLine, type TableInfo } from './net.js';
 import { $, $$, ask, closeModal, esc, toast } from './ui.js';
 import { voice } from './voice.js';
+import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
 
 let room: Room | null = null;
@@ -107,22 +108,21 @@ function renderEmpty() {
 
 /* ------------------------------------------------------------------ voice */
 
+/** The table's voice key while this player is seated at a game in progress. */
+const voiceSeat = () => (T && !T.spectator && T.you !== null && T.status === 'playing' ? `table:${T.roomId}` : null);
+let dock: AvDock | null = null;
+
 async function syncVoice() {
   if (!T || T.spectator || T.you === null) { if (voice.key.startsWith('table:')) await voice.leave(); renderMic(); return; }
   const key = `table:${T.roomId}`;
   if (T.status === 'playing' && voice.key !== key && voiceTried !== key) {
     voiceTried = key;
-    try { await voice.join(key, { mic: false }); } catch { /* voice is optional */ }
+    await dock?.connect(false); // the MIC and CAM buttons try again
   }
   renderMic();
 }
 
-function renderMic() {
-  const b = $<HTMLButtonElement>('#micBtn');
-  b.hidden = !T || !!T.spectator || !voice.room;
-  b.textContent = voice.micOn ? 'Mic on' : 'Mic off';
-  b.classList.toggle('on', voice.micOn);
-}
+function renderMic() { dock?.render(); }
 
 /* ------------------------------------------------------------------ render */
 
@@ -491,6 +491,12 @@ function onBar(cmd: string) {
 }
 
 export function initTable() {
+  dock = new AvDock({
+    game: 'battleship', strip: true, toast,
+    seat: voiceSeat,
+    join: async () => { const k = voiceSeat(); if (k) await voice.join(k, { mic: false, cam: true }); },
+    corner: 'br', phoneCorner: 'tr', landCorner: 'tr', foldOnPhone: true, offset: { x: 322, y: 60, px: 0, py: 96, lx: 130, ly: 4 },
+  });
   bridge.onChange(() => { if (T && T.status === 'waiting') renderWaiting(); });
   $('#barBtns').addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-b]');
@@ -506,7 +512,6 @@ export function initTable() {
   });
   $('#chatBtn').addEventListener('click', () => document.body.classList.toggle('talk'));
   $('#talkClose').addEventListener('click', () => document.body.classList.remove('talk'));
-  $('#micBtn').addEventListener('click', () => void voice.setMic(!voice.micOn).then(renderMic));
   $('#rulesBtn').addEventListener('click', () => {
     const r = V()?.rules ?? T?.settings;
     if (r) void ask('Rules at this table', `<ul>${rulesSummary(r).map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="pri" data-v="x">Close</button></div>`);
