@@ -1,6 +1,7 @@
 import type { Room } from 'colyseus.js';
 import { BOT_LEVELS, FLEET, MODES, SIZE, coord, fleetError, randomFleet, rulesSummary, type GameView, type Ship } from '@broadside/rules';
 import { Board, type BoardShip } from './board.js';
+import { gameLook, onLooksChange, shade, tableTheme, wantLooks } from './cosmetics.js';
 import { forget, net, remember, type ChatLine, type TableInfo } from './net.js';
 import { $, $$, ask, closeModal, esc, toast } from './ui.js';
 import { voice } from './voice.js';
@@ -180,10 +181,29 @@ function renderTop(v: GameView) {
 }
 
 function shipsFor(v: GameView, seat: number): BoardShip[] {
-  return v.players[seat].ships.map(s => ({ x: s.x, y: s.y, dir: s.dir, kind: FLEET[s.i].kind, len: FLEET[s.i].len, sunk: s.sunk }));
+  const fleet = fleetOf(seat);
+  return v.players[seat].ships.map(s => ({ x: s.x, y: s.y, dir: s.dir, kind: FLEET[s.i].kind, len: FLEET[s.i].len, sunk: s.sunk, fleet }));
 }
 
+// ---- Locker looks: each admiral's fleet, and the host's table theme around the waters.
+function fleetOf(seat: number): string[] | null {
+  const s = T?.seats[seat];
+  if (!s || s.bot) return null;
+  const g = gameLook(s.id);
+  return g && g.a.length >= 3 ? g.a.map(String) : null;
+}
+function wantTableLooks() {
+  if (!T) return;
+  wantLooks(T.seats.filter(s => s && !s.bot).map(s => s.id));
+  tableTheme(T.seats.find(s => s && s.host && !s.bot)?.id, (t, felt) => {
+    const bg = `radial-gradient(ellipse at 50% 28%, ${shade(felt, 0.1)} 0%, ${shade(felt, -0.35)} 62%, ${shade(t.room, -0.6)} 100%)`;
+    return `#atk, #def, #game.deploy #atk { background: ${bg}; }`;
+  });
+}
+onLooksChange(() => { if (T?.view) renderBoards(T.view); });
+
 function renderBoards(v: GameView) {
+  wantTableLooks();
   const top = topSeat(), bot = botSeat();
   atkB!.setShips(shipsFor(v, top));
   atkB!.setMarks(v.players[top].marks, ui.lateTop);
@@ -280,8 +300,9 @@ function canPut(idx: number, s: Ship): boolean {
 function renderPlace() {
   const v = V();
   if (!v || !placeB) return;
-  const list: BoardShip[] = [];
-  ui.place.forEach((s, i) => { if (s) list.push({ ...s, kind: FLEET[i].kind, len: FLEET[i].len }); });
+  const list: BoardShip[] = [], fleet = fleetOf(you() ?? -1);
+  wantTableLooks();
+  ui.place.forEach((s, i) => { if (s) list.push({ ...s, kind: FLEET[i].kind, len: FLEET[i].len, fleet }); });
   placeB.setShips(list, ui.drop);
   const g = placeGhost();
   const ghost = new Map<number, 'ok' | 'bad'>();
