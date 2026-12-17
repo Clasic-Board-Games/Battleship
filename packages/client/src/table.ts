@@ -6,6 +6,7 @@ import { $, $$, ask, closeModal, esc, toast } from './ui.js';
 import { voice } from './voice.js';
 import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
+import { turnAlerts } from './launcher-turn.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -79,6 +80,7 @@ export async function enter(r: Room) {
 }
 
 export async function leave(goLobby = true) {
+  turnAlerts.report(null);
   const r = room;
   room = null; T = null; forget(); bridge.setTable(null);
   await voice.leave();
@@ -101,6 +103,7 @@ function resetUi() {
 }
 
 function renderEmpty() {
+  turnAlerts.report(null);
   $('#empty').hidden = false; $('#waiting').hidden = true; $('#game').classList.add('idle');
   document.body.classList.remove('talk');
   clearInterval(clock);
@@ -385,6 +388,7 @@ function renderBar(v: GameView) {
   const pill = $('#turnPill');
   const go = myTurn() || (v.phase.k === 'deploy' && !!v.you && !v.you.fleet && !ui.sent);
   pill.classList.toggle('go', go);
+  turnAlerts.report(T?.status === 'playing' && v.phase.k === 'fire' && v.players[v.cur] ? { key: `${v.round}:${v.cur}`, isMe: myTurn(), name: v.players[v.cur].name } : null);
   pill.dataset.base = v.phase.k === 'over' ? 'GAME OVER' : v.phase.k === 'deploy' ? (go ? 'DEPLOY' : 'WAITING') : myTurn() ? 'YOUR SHOT' : T!.spectator ? `${v.players[v.cur].name.toUpperCase()}` : 'ENEMY TURN';
 }
 
