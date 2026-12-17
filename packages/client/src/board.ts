@@ -5,7 +5,13 @@ const C = 30;
 const W = C * SIZE;
 const P = 'position:absolute;';
 
-export interface BoardShip extends Ship { kind: ShipKind; len: number; sunk?: boolean }
+export interface BoardShip extends Ship { kind: ShipKind; len: number; sunk?: boolean; /** The owner's Broadside fleet from the launcher Locker: [hull, deck, accent]. */ fleet?: string[] | null }
+
+const mix = (hex: string, amt: number) => {
+  const n = parseInt(hex.slice(1), 16), t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const f = (c: number) => Math.round((t - c) * p + c).toString(16).padStart(2, '0');
+  return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`;
+};
 export interface BoardOpts {
   /** Enemy waters: ships use the rust palette and only sunk ones are shown. */
   enemy: boolean;
@@ -22,8 +28,13 @@ const motionOk = () => !(typeof matchMedia === 'function' && matchMedia('(prefer
 /** A 3D ship made of CSS faces. The bow points right before the box is rotated for vertical ships. */
 function shipHtml(sh: BoardShip, enemy: boolean, anim: 'bob' | 'sink' | 'sunk' | 'drop'): { html: string; h: number } {
   const L = sh.len * C, h = Math.max(3, Math.round(C * (sh.kind === 'sub' ? 0.2 : 0.3)));
-  const pal = enemy ? { top: '#b08468', deck: '#7d5a47', side: '#3f2a22', blk: '#8e6a55', blkTop: '#c49a7e', gun: '#2b1d17' }
+  let pal = enemy ? { top: '#b08468', deck: '#7d5a47', side: '#3f2a22', blk: '#8e6a55', blkTop: '#c49a7e', gun: '#2b1d17' }
     : { top: '#dfe6ec', deck: '#a7b4c0', side: '#3d4955', blk: '#c4cdd6', blkTop: '#f2f5f8', gun: '#26313b' };
+  // A Locker fleet (Jolly Roger, Arctic Patrol, Stealth) repaints the hull, deck, bridge and guns.
+  if (sh.fleet && sh.fleet.length >= 3) {
+    const [hull, deck, acc] = sh.fleet;
+    pal = { top: mix(deck, 0.35), deck, side: hull, blk: mix(deck, 0.12), blkTop: mix(deck, 0.5), gun: acc };
+  }
   const dl = C * .08, dw = L - C * .14, dt = C * .19, dh = C * .62;
   const clip = sh.kind === 'sub' ? 'polygon(3% 22%,10% 0,86% 0,100% 50%,86% 100%,10% 100%,3% 78%,0 50%)'
     : sh.kind === 'carrier' ? 'polygon(0 0,93% 0,100% 28%,100% 72%,93% 100%,0 100%)'
